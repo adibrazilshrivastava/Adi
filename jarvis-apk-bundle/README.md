@@ -1,6 +1,6 @@
 # JARVIS AETHER APK bundle
 
-This folder contains the web assistant and a Capacitor Android wrapper. It builds a **debug APK**; it is not a Play Store-signed release.
+This folder contains the orb-first JARVIS AETHER interface and a Capacitor Android wrapper. The first-launch intro displays “MADE IN INDIA / BUY / ADITYA SHRIVASTAVA.” Settings include Gemini and optional ElevenLabs credentials, response style, speech language, device voice rate and pitch, auto-speech, reduced motion, and clearing chat memory. It builds a **debug APK**; it is not a Play Store-signed release.
 
 ## Build on GitHub
 

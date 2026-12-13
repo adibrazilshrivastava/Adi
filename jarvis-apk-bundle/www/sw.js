@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "jarvis-aether-v1";
+const CACHE_NAME = "jarvis-aether-v2";
 const APP_ASSETS = ["./", "./manifest.json"];
 
 self.addEventListener("install", event => {
