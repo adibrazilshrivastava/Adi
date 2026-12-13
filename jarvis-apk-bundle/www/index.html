@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#07080b">
+  <title>JARVIS // AETHER</title>
+  <link rel="manifest" href="./manifest.json">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #07080b;
+      --panel: rgba(15, 19, 28, .84);
+      --line: rgba(255, 255, 255, .09);
+      --cyan: #38bdf8;
+      --bright: #7dd3fc;
+      --muted: #94a3b8;
+      --text: #f1f5f9;
+      --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      color: var(--text);
+      background: radial-gradient(ellipse at 50% 34%, rgba(56,189,248,.09), transparent 55%), var(--bg);
+      padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+    }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(7,8,11,.92);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+    .brand-title { font-weight: 750; letter-spacing: .13em; }
+    .brand-sub, .telemetry, .card-title, .metric-label, .transcript-role, .orb-caption { font-family: var(--mono); }
+    .brand-sub { margin-top: 3px; color: var(--muted); font-size: .65rem; }
+    .header-actions { display: flex; gap: 8px; }
+    .pill, .send, .primary {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(20,25,36,.8);
+      padding: 9px 13px;
+    }
+    .pill { font-family: var(--mono); font-size: .72rem; }
+    .pill:hover, .send:hover { border-color: rgba(56,189,248,.55); }
+    main {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 16px;
+      width: min(1200px, 100%);
+      margin: 0 auto;
+      padding: 18px;
+    }
+    main.focus { grid-template-columns: minmax(0, 1fr); }
+    main.focus aside { display: none; }
+    .stage, .card {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+    }
+    .stage {
+      min-height: 570px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .telemetry { display: flex; justify-content: space-between; gap: 10px; width: 100%; color: var(--muted); font-size: .68rem; }
+    .state { color: var(--bright); border: 1px solid rgba(56,189,248,.3); border-radius: 99px; padding: 4px 9px; }
+    .orb-wrap { position: relative; width: min(340px, 75vw); aspect-ratio: 1; cursor: pointer; }
+    canvas { width: 100%; height: 100%; display: block; }
+    .orb-caption { position: absolute; bottom: 8px; width: 100%; text-align: center; color: var(--bright); font-size: .67rem; letter-spacing: .12em; pointer-events: none; }
+    .transcript {
+      width: min(680px, 100%);
+      min-height: 68px;
+      max-height: 130px;
+      overflow-y: auto;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: rgba(5,7,11,.7);
+      font-size: .88rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .transcript-role { color: var(--cyan); font-size: .65rem; letter-spacing: .1em; margin-bottom: 4px; }
+    .controls { width: min(680px, 100%); display: grid; gap: 10px; }
+    .control-row { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 9px; }
+    .primary { border-color: rgba(125,211,252,.4); background: linear-gradient(135deg,#0284c7,#2563eb); box-shadow: 0 0 18px rgba(56,189,248,.2); font-weight: 650; }
+    .primary.listening { background: linear-gradient(135deg,#059669,#10b981); }
+    .modes { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: rgba(5,7,11,.7); }
+    .mode { padding: 6px 9px; color: var(--muted); border: 0; border-radius: 99px; background: transparent; font: .65rem var(--mono); }
+    .mode.active { color: var(--bright); background: rgba(56,189,248,.16); }
+    form { display: flex; gap: 8px; }
+    #command { flex: 1; min-width: 0; padding: 12px; color: var(--text); border: 1px solid var(--line); border-radius: 12px; outline: none; background: rgba(5,7,11,.75); }
+    #command:focus, input:focus { border-color: var(--cyan); }
+    .send { color: var(--bright); border-color: rgba(56,189,248,.35); border-radius: 12px; }
+    aside { display: flex; flex-direction: column; gap: 14px; }
+    .card { padding: 15px; }
+    .card-title { display: flex; justify-content: space-between; margin-bottom: 12px; color: var(--muted); font-size: .68rem; letter-spacing: .07em; text-transform: uppercase; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+    .metric { padding: 10px; border: 1px solid var(--line); border-radius: 11px; background: rgba(5,7,11,.62); }
+    .metric-label { color: var(--muted); font-size: .59rem; }
+    .metric-value { margin-top: 4px; color: var(--bright); font: 600 .82rem var(--mono); overflow-wrap: anywhere; }
+    .context-list { display: grid; gap: 8px; max-height: 260px; overflow: auto; }
+    .context-item { border-left: 2px solid var(--cyan); border-radius: 7px; padding: 8px 9px; background: rgba(5,7,11,.62); font-size: .76rem; overflow-wrap: anywhere; }
+    .context-time { margin-bottom: 3px; color: var(--muted); font: .6rem var(--mono); }
+    dialog { width: min(440px, calc(100% - 28px)); padding: 0; color: var(--text); border: 1px solid rgba(56,189,248,.35); border-radius: 18px; background: #0d111a; }
+    dialog::backdrop { background: rgba(0,0,0,.78); backdrop-filter: blur(8px); }
+    .dialog-body { display: grid; gap: 13px; padding: 20px; }
+    .dialog-body h2 { margin: 0; font-size: 1rem; }
+    .hint { margin: 0; color: var(--muted); font-size: .76rem; line-height: 1.5; }
+    label { display: grid; gap: 5px; color: var(--muted); font: .68rem var(--mono); }
+    label input { width: 100%; padding: 10px; color: var(--text); border: 1px solid var(--line); border-radius: 9px; background: #07080b; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    @media (max-width: 850px) {
+      main { grid-template-columns: 1fr; padding: 12px; }
+      .stage { min-height: 520px; padding: 14px; }
+      aside { display: grid; grid-template-columns: 1fr; }
+    }
+    @media (max-width: 420px) {
+      header { padding: 12px; }
+      .brand-sub { font-size: .55rem; }
+      .pill { padding: 8px 9px; font-size: .64rem; }
+      .telemetry { font-size: .58rem; }
+      .stage { min-height: 500px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-dot" aria-hidden="true"></span><div><div class="brand-title">JARVIS // AETHER</div><div class="brand-sub">GEMINI FLASH + OPTIONAL ELEVENLABS</div></div></div>
+    <div class="header-actions">
+      <button class="pill" id="focusButton" type="button" aria-pressed="false">HUD: SPLIT</button>
+      <button class="pill" id="settingsButton" type="button"><span id="apiDot" aria-hidden="true">●</span> <span id="apiLabel">API // SET KEY</span></button>
+    </div>
+  </header>
+  <main id="layout">
+    <section class="stage" aria-label="JARVIS voice assistant">
+      <div class="telemetry"><span id="clock">--:--:--</span><span class="state" id="systemState">STATE: IDLE</span><span id="latency">LATENCY: -- ms</span></div>
+      <div class="orb-wrap" id="orb" title="Tap to start or stop voice input"><canvas id="visualizer" aria-hidden="true"></canvas><div class="orb-caption" id="orbCaption">TAP ORB TO SPEAK</div></div>
+      <section class="transcript" aria-live="polite" aria-atomic="false"><div class="transcript-role" id="transcriptRole">JARVIS // READY</div><div id="transcriptText">Configure your Gemini API key, then enter a command or use voice input.</div></section>
+      <div class="controls">
+        <div class="control-row">
+          <button class="primary" id="listenButton" type="button"><span aria-hidden="true">🎙</span> <span id="listenText">Listen</span></button>
+          <button class="pill" id="stopButton" type="button">Stop Audio</button>
+          <div class="modes" role="group" aria-label="Response style">
+            <button type="button" class="mode active" data-mode="AMBIENT" aria-pressed="true">AMBIENT</button>
+            <button type="button" class="mode" data-mode="FOCUS" aria-pressed="false">FOCUS</button>
+            <button type="button" class="mode" data-mode="DEEP" aria-pressed="false">DEEP</button>
+          </div>
+        </div>
+        <form id="commandForm"><input id="command" type="text" placeholder="Ask JARVIS anything..." autocomplete="off" aria-label="Your message"><button class="send" type="submit">SEND</button></form>
+      </div>
+    </section>
+    <aside aria-label="Assistant information">
+      <section class="card">
+        <div class="card-title"><span>System Telemetry</span><span>READY</span></div>
+        <div class="metrics">
+          <div class="metric"><div class="metric-label">LLM ENGINE</div><div class="metric-value">Gemini Flash</div></div>
+          <div class="metric"><div class="metric-label">VOICE ID</div><div class="metric-value" id="voiceDisplay">Default</div></div>
+          <div class="metric"><div class="metric-label">COGNITIVE MODE</div><div class="metric-value" id="modeDisplay">AMBIENT</div></div>
+          <div class="metric"><div class="metric-label">AUDIO ENGINE</div><div class="metric-value" id="audioDisplay">STANDBY</div></div>
+        </div>
+      </section>
+      <section class="card">
+        <div class="card-title"><span>Active Context Stack</span><button class="pill" id="clearButton" type="button">CLEAR</button></div>
+        <div class="context-list" id="contextList"><div class="context-item"><div class="context-time">BOOT // SYSTEM</div><div>Assistant ready. Add an API key to begin.</div></div></div>
+      </section>
+    </aside>
+  </main>
+  <dialog id="settingsDialog" aria-labelledby="settingsTitle">
+    <form class="dialog-body" id="settingsForm">
+      <h2 id="settingsTitle">JARVIS // API &amp; Voice Settings</h2>
+      <p class="hint">Keys are saved in this app's local browser storage on this device. Treat them as sensitive; do not use a shared device.</p>
+      <label>GEMINI API KEY<input id="geminiKey" type="password" placeholder="Paste your Gemini API key" autocomplete="off"></label>
+      <label>ELEVENLABS API KEY (OPTIONAL)<input id="elevenKey" type="password" placeholder="Optional voice API key" autocomplete="off"></label>
+      <label>ELEVENLABS VOICE ID<input id="voiceId" type="text" value="Re7dJzwIoAyhfj8OLrEz" autocomplete="off"></label>
+      <div class="dialog-actions"><button class="pill" id="cancelSettings" type="button">Cancel</button><button class="primary" type="submit">Save Configuration</button></div>
+    </form>
+  </dialog>
+  <script>
+    "use strict";
+    const DEFAULT_VOICE_ID = "Re7dJzwIoAyhfj8OLrEz";
+    const MODEL = "gemini-2.5-flash";
+    const state = {
+      mode: "AMBIENT",
+      geminiKey: localStorage.getItem("jarvis_gemini_key") || "",
+      elevenKey: localStorage.getItem("jarvis_eleven_key") || "",
+      voiceId: localStorage.getItem("jarvis_voice_id") || DEFAULT_VOICE_ID,
+      history: [],
+      status: "IDLE",
+      recognition: null,
+      audio: null,
+      requestController: null
+    };
+    const $ = (id) => document.getElementById(id);
+    const canvas = $("visualizer");
+    const ctx = canvas.getContext("2d");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let phase = 0;
+
+    function showMessage(role, text) {
+      $("transcriptRole").textContent = role;
+      $("transcriptText").textContent = text;
+    }
+    function setStatus(status, caption = status) {
+      state.status = status;
+      $("systemState").textContent = "STATE: " + status;
+      $("orbCaption").textContent = caption;
+      $("listenText").textContent = status === "LISTENING" ? "Stop Listening" : "Listen";
+      $("listenButton").classList.toggle("listening", status === "LISTENING");
+    }
+    function addContext(role, text) {
+      const item = document.createElement("div");
+      item.className = "context-item";
+      const time = document.createElement("div");
+      time.className = "context-time";
+      time.textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" }) + " // " + role;
+      const content = document.createElement("div");
+      content.textContent = text.length > 140 ? text.slice(0, 140) + "…" : text;
+      item.append(time, content);
+      $("contextList").prepend(item);
+      while ($("contextList").children.length > 40) $("contextList").lastElementChild.remove();
+    }
+    function updateSettingsUI() {
+      $("apiDot").style.color = state.geminiKey ? "#34d399" : "#fbbf24";
+      $("apiLabel").textContent = state.geminiKey ? "API // CONFIGURED" : "API // SET KEY";
+      $("voiceDisplay").textContent = state.voiceId ? state.voiceId.slice(0, 8) + "…" : "Default";
+    }
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const width = Math.max(1, Math.round(rect.width * dpr));
+      const height = Math.max(1, Math.round(rect.height * dpr));
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function drawOrb() {
+      const rect = canvas.getBoundingClientRect();
+      const width = rect.width;
+      const height = rect.height;
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(width, height) * 0.3;
+      ctx.clearRect(0, 0, width, height);
+      const pulse = state.status === "SPEAKING" ? 7 : state.status === "LISTENING" ? 13 : 4;
+      const glow = ctx.createRadialGradient(cx, cy, radius * .2, cx, cy, radius * 1.5);
+      glow.addColorStop(0, "rgba(56,189,248,.2)");
+      glow.addColorStop(1, "rgba(56,189,248,0)");
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, width, height);
+      for (let ring = 0; ring < 3; ring++) {
+        ctx.beginPath();
+        ctx.strokeStyle = `rgba(56,189,248,${.48 - ring * .12})`;
+        ctx.lineWidth = ring === 0 ? 1.8 : 1;
+        for (let i = 0; i <= 180; i++) {
+          const angle = i / 180 * Math.PI * 2;
+          const wobble = Math.sin(angle * (3 + ring) + phase + ring) * pulse + Math.cos(angle * 7 - phase) * 2;
+          const r = radius + ring * 13 + wobble;
+          const x = cx + Math.cos(angle) * r;
+          const y = cy + Math.sin(angle) * r;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.shadowBlur = 14;
+        ctx.shadowColor = "#38bdf8";
+        ctx.stroke();
+      }
+      ctx.shadowBlur = 0;
+      phase += reducedMotion ? 0 : .012;
+      if (!reducedMotion) requestAnimationFrame(drawOrb);
+    }
+    function refreshOrb() {
+      resizeCanvas();
+      if (reducedMotion) drawOrb();
+    }
+    function stopAudio() {
+      if (state.audio) {
+        state.audio.pause();
+        state.audio.src = "";
+        state.audio = null;
+      }
+      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (state.status === "SPEAKING") setStatus("IDLE", "TAP ORB TO SPEAK");
+      $("audioDisplay").textContent = "STANDBY";
+    }
+    function speakWithDevice(text) {
+      if (!("speechSynthesis" in window)) {
+        $("audioDisplay").textContent = "UNAVAILABLE";
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.onstart = () => { setStatus("SPEAKING", "JARVIS IS SPEAKING"); $("audioDisplay").textContent = "DEVICE VOICE"; };
+      utterance.onend = () => { setStatus("IDLE", "TAP ORB TO SPEAK"); $("audioDisplay").textContent = "STANDBY"; };
+      utterance.onerror = () => { setStatus("IDLE", "TAP ORB TO SPEAK"); $("audioDisplay").textContent = "STANDBY"; };
+      window.speechSynthesis.speak(utterance);
+    }
+    async function speak(text) {
+      stopAudio();
+      if (!state.elevenKey || !state.voiceId) {
+        speakWithDevice(text);
+        return;
+      }
+      setStatus("SYNTHESIZING", "GENERATING VOICE");
+      $("audioDisplay").textContent = "ELEVENLABS";
+      try {
+        const response = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + encodeURIComponent(state.voiceId), {
+          method: "POST",
+          headers: { "xi-api-key": state.elevenKey, "Content-Type": "application/json", "Accept": "audio/mpeg" },
+          body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: 0.5, similarity_boost: 0.75 } })
+        });
+        if (!response.ok) throw new Error("ElevenLabs returned HTTP " + response.status);
+        const url = URL.createObjectURL(await response.blob());
+        const audio = new Audio(url);
+        state.audio = audio;
+        audio.onended = () => { URL.revokeObjectURL(url); state.audio = null; setStatus("IDLE", "TAP ORB TO SPEAK"); $("audioDisplay").textContent = "STANDBY"; };
+        audio.onerror = () => { URL.revokeObjectURL(url); state.audio = null; setStatus("IDLE", "TAP ORB TO SPEAK"); $("audioDisplay").textContent = "STANDBY"; };
+        await audio.play();
+        setStatus("SPEAKING", "JARVIS IS SPEAKING");
+      } catch (error) {
+        $("audioDisplay").textContent = "DEVICE VOICE";
+        addContext("VOICE", error.message + "; using device voice");
+        speakWithDevice(text);
+      }
+    }
+    function systemPrompt() {
+      const styles = {
+        AMBIENT: "Be warm, natural, and concise.",
+        FOCUS: "Be direct and concise. Prioritize actionable answers.",
+        DEEP: "Give a thorough, structured explanation when useful."
+      };
+      return "You are JARVIS, a helpful voice assistant. " + styles[state.mode] + " Keep spoken responses easy to understand.";
+    }
+    async function askJarvis(prompt) {
+      const question = prompt.trim();
+      if (!question || state.status === "THINKING") return;
+      if (!state.geminiKey) {
+        showMessage("JARVIS // CONFIGURATION", "Add your Gemini API key in API settings before sending a message.");
+        $("settingsDialog").showModal();
+        return;
+      }
+      stopAudio();
+      setStatus("THINKING", "PROCESSING REQUEST");
+      showMessage("YOU", question);
+      addContext("YOU", question);
+      $("latency").textContent = "LATENCY: …";
+      const started = performance.now();
+      state.requestController = new AbortController();
+      try {
+        const contents = [...state.history, { role: "user", parts: [{ text: question }] }];
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: state.requestController.signal,
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemPrompt() }] },
+            contents,
+            generationConfig: { temperature: state.mode === "DEEP" ? 0.8 : 0.6, maxOutputTokens: 1024 }
+          })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error?.message || "Gemini returned HTTP " + response.status);
+        const answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+        if (!answer) throw new Error("Gemini returned no text. Try rephrasing your request.");
+        state.history.push({ role: "user", parts: [{ text: question }] }, { role: "model", parts: [{ text: answer }] });
+        if (state.history.length > 20) state.history.splice(0, state.history.length - 20);
+        $("latency").textContent = "LATENCY: " + Math.round(performance.now() - started) + " ms";
+        showMessage("JARVIS", answer);
+        addContext("JARVIS", answer);
+        await speak(answer);
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          showMessage("JARVIS // ERROR", error.message || "The request could not be completed.");
+          addContext("ERROR", error.message || "Request failed");
+        } else {
+          showMessage("JARVIS", "Request stopped.");
+        }
+        setStatus("IDLE", "TAP ORB TO SPEAK");
+      } finally {
+        state.requestController = null;
+      }
+    }
+    function stopListening() {
+      if (state.recognition) {
+        state.recognition.stop();
+        state.recognition = null;
+      }
+      if (state.status === "LISTENING") setStatus("IDLE", "TAP ORB TO SPEAK");
+    }
+    function toggleListening() {
+      if (state.status === "LISTENING") {
+        stopListening();
+        return;
+      }
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        showMessage("JARVIS // VOICE INPUT", "Voice input isn't available in this browser. Type your command instead.");
+        return;
+      }
+      const recognition = new SpeechRecognition();
+      state.recognition = recognition;
+      recognition.lang = navigator.language || "en-US";
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+      recognition.onstart = () => setStatus("LISTENING", "LISTENING");
+      recognition.onresult = event => {
+        const transcript = event.results[0]?.[0]?.transcript;
+        if (transcript) {
+          $("command").value = "";
+          state.recognition = null;
+          askJarvis(transcript);
+        }
+      };
+      recognition.onerror = event => {
+        state.recognition = null;
+        setStatus("IDLE", "TAP ORB TO SPEAK");
+        showMessage("JARVIS // VOICE INPUT", event.error === "not-allowed" ? "Microphone permission was denied. Allow microphone access or type your command." : "Voice input failed (" + event.error + "). You can type your command instead.");
+      };
+      recognition.onend = () => {
+        state.recognition = null;
+        if (state.status === "LISTENING") setStatus("IDLE", "TAP ORB TO SPEAK");
+      };
+      try { recognition.start(); }
+      catch (error) {
+        state.recognition = null;
+        setStatus("IDLE", "TAP ORB TO SPEAK");
+        showMessage("JARVIS // VOICE INPUT", "Could not start voice input: " + error.message);
+      }
+    }
+
+    $("settingsButton").addEventListener("click", () => {
+      $("geminiKey").value = state.geminiKey;
+      $("elevenKey").value = state.elevenKey;
+      $("voiceId").value = state.voiceId;
+      $("settingsDialog").showModal();
+    });
+    $("cancelSettings").addEventListener("click", () => $("settingsDialog").close());
+    $("settingsForm").addEventListener("submit", event => {
+      event.preventDefault();
+      state.geminiKey = $("geminiKey").value.trim();
+      state.elevenKey = $("elevenKey").value.trim();
+      state.voiceId = $("voiceId").value.trim() || DEFAULT_VOICE_ID;
+      localStorage.setItem("jarvis_gemini_key", state.geminiKey);
+      localStorage.setItem("jarvis_eleven_key", state.elevenKey);
+      localStorage.setItem("jarvis_voice_id", state.voiceId);
+      updateSettingsUI();
+      $("settingsDialog").close();
+      showMessage("JARVIS // READY", state.geminiKey ? "Configuration saved on this device. Enter a command to begin." : "Gemini API key cleared. Add a key to send requests.");
+    });
+    $("commandForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = $("command");
+      const prompt = input.value;
+      input.value = "";
+      askJarvis(prompt);
+    });
+    $("listenButton").addEventListener("click", toggleListening);
+    $("orb").addEventListener("click", toggleListening);
+    $("stopButton").addEventListener("click", () => {
+      if (state.requestController) state.requestController.abort();
+      stopListening();
+      stopAudio();
+      setStatus("IDLE", "TAP ORB TO SPEAK");
+    });
+    $("clearButton").addEventListener("click", () => {
+      state.history = [];
+      $("contextList").replaceChildren();
+      showMessage("JARVIS // CONTEXT", "Conversation context cleared.");
+    });
+    $("focusButton").addEventListener("click", event => {
+      const enabled = $("layout").classList.toggle("focus");
+      event.currentTarget.textContent = enabled ? "HUD: FOCUS" : "HUD: SPLIT";
+      event.currentTarget.setAttribute("aria-pressed", String(enabled));
+      refreshOrb();
+    });
+    document.querySelectorAll(".mode").forEach(button => button.addEventListener("click", () => {
+      state.mode = button.dataset.mode;
+      document.querySelectorAll(".mode").forEach(item => {
+        const active = item === button;
+        item.classList.toggle("active", active);
+        item.setAttribute("aria-pressed", String(active));
+      });
+      $("modeDisplay").textContent = state.mode;
+    }));
+    setInterval(() => { $("clock").textContent = new Date().toLocaleTimeString([], { hour12: false }); }, 1000);
+    window.addEventListener("resize", refreshOrb);
+    updateSettingsUI();
+    refreshOrb();
+    if (!reducedMotion) requestAnimationFrame(drawOrb);
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(error => {
+        addContext("OFFLINE", "Offline cache could not be enabled: " + error.message);
+      });
+    }
+  </script>
+</body>
+</html>
