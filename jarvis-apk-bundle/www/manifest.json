@@ -1,0 +1,10 @@
+{
+  "name": "JARVIS AETHER AI Assistant",
+  "short_name": "JARVIS",
+  "description": "A voice-enabled AI assistant powered by Gemini.",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07080b",
+  "theme_color": "#07080b"
+}

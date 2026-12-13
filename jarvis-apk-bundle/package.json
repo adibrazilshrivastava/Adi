@@ -1,0 +1,17 @@
+{
+  "name": "jarvis-aether-apk",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Capacitor Android wrapper for the JARVIS AETHER web assistant",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0"
+  }
+}
