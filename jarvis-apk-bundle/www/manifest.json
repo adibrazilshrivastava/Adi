@@ -1,7 +1,7 @@
 {
-  "name": "JARVIS AETHER AI Assistant",
+  "name": "JARVIS",
   "short_name": "JARVIS",
-  "description": "A voice-enabled AI assistant powered by Gemini.",
+  "description": "JARVIS voice assistant powered by Gemini.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

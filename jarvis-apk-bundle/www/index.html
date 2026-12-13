@@ -4,9 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05080d">
-  <title>JARVIS // AETHER</title>
+  <title>JARVIS</title>
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" href="data:,">
+  <script src="./native-voice.js"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -288,9 +289,8 @@
 <body data-status="IDLE">
   <div class="intro" id="intro" role="status" aria-label="Made in India by Aditya Shrivastava">
     <div class="intro-content">
-      <div class="intro-mark">AETHER SYSTEMS</div>
       <div class="intro-title">MADE IN INDIA</div>
-      <div class="intro-buy">BUY</div>
+      <div class="intro-buy">BY</div>
       <div class="intro-author">ADITYA SHRIVASTAVA</div>
       <div class="intro-caption">INITIALIZING NEURAL INTERFACE</div>
     </div>
@@ -299,7 +299,7 @@
     <header>
       <div class="brand">
         <span class="brand-dot" aria-hidden="true"></span>
-        <div><div class="brand-name">JARVIS // AETHER</div><div class="brand-sub">PERSONAL AI INTERFACE</div></div>
+        <div><div class="brand-name">JARVIS</div><div class="brand-sub">PERSONAL AI INTERFACE</div></div>
       </div>
       <button class="icon-button" id="settingsButton" type="button" aria-label="Open JARVIS settings" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V4a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
@@ -328,11 +328,11 @@
   <dialog class="dialog" id="settingsDialog" aria-labelledby="settingsTitle">
     <form class="dialog-content" id="settingsForm">
       <div class="dialog-header"><h1 id="settingsTitle">JARVIS CONFIGURATION</h1><button class="icon-button close-button" id="closeSettings" type="button" aria-label="Close settings">×</button></div>
-      <p class="hint">Your API credentials and preferences stay in this app's local storage on this device.</p>
+      <p class="hint">API keys are masked and saved only on this device. Each person installs the app and enters their own Google Gemini and optional ElevenLabs API keys. Keys are not included in the shared APK.</p>
       <section class="settings-section">
         <h2 class="section-title">AI CONNECTION</h2>
-        <label>GEMINI API KEY<input id="geminiKey" type="password" placeholder="Enter your Gemini API key" autocomplete="off"></label>
-        <label>ELEVENLABS API KEY · OPTIONAL<input id="elevenKey" type="password" placeholder="Optional voice synthesis key" autocomplete="off"></label>
+        <label>GOOGLE GEMINI API KEY<input id="geminiKey" type="password" placeholder="Enter your own Gemini API key" autocomplete="new-password"></label>
+        <label>ELEVENLABS API KEY · OPTIONAL<input id="elevenKey" type="password" placeholder="Enter your own ElevenLabs API key" autocomplete="new-password"></label>
         <label>ELEVENLABS VOICE ID<input id="voiceId" type="text" value="Re7dJzwIoAyhfj8OLrEz" autocomplete="off"></label>
       </section>
       <section class="settings-section">
@@ -491,18 +491,43 @@
         requestAnimationFrame(drawOrb);
       }
     }
-    function stopPlayback() {
+    async function stopPlayback() {
       if (state.audio) {
         state.audio.pause();
         state.audio.src = "";
         state.audio = null;
       }
       if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+      if (window.JarvisNativeVoice?.isNative) {
+        try {
+          await window.JarvisNativeVoice.stopSpeaking();
+        } catch (error) {
+          console.error("Could not stop Android text-to-speech.", error);
+        }
+      }
       if (state.status === "SPEAKING" || state.status === "SYNTHESIZING") setStatus("IDLE");
     }
-    function speakOnDevice(text) {
+    async function speakOnDevice(text) {
+      if (window.JarvisNativeVoice?.isNative) {
+        setStatus("SPEAKING");
+        try {
+          await window.JarvisNativeVoice.speak({
+            text,
+            language: settings.language,
+            rate: Number(settings.rate),
+            pitch: Number(settings.pitch)
+          });
+          setStatus("IDLE");
+        } catch (error) {
+          console.error("Android text-to-speech failed.", error);
+          setStatus("IDLE", "VOICE OUTPUT FAILED · CHECK DEVICE TTS");
+          showResponse("JARVIS could not speak. Check that a text-to-speech engine is installed and enabled in Android settings.");
+        }
+        return;
+      }
       if (!("speechSynthesis" in window)) {
         setStatus("IDLE", "DEVICE VOICE IS UNAVAILABLE");
+        showResponse("Voice playback is not available in this browser.");
         return;
       }
       const utterance = new SpeechSynthesisUtterance(text);
@@ -519,9 +544,9 @@
         setStatus("IDLE");
         return;
       }
-      stopPlayback();
+      await stopPlayback();
       if (!settings.elevenKey || !settings.voiceId) {
-        speakOnDevice(text);
+        await speakOnDevice(text);
         return;
       }
       setStatus("SYNTHESIZING");
@@ -540,16 +565,16 @@
           state.audio = null;
           setStatus("IDLE");
         };
-        audio.onerror = () => {
+        audio.onerror = async () => {
           URL.revokeObjectURL(objectUrl);
           state.audio = null;
-          speakOnDevice(text);
+          await speakOnDevice(text);
         };
         await audio.play();
         setStatus("SPEAKING");
       } catch (error) {
         console.warn("ElevenLabs playback failed; using device speech.", error);
-        speakOnDevice(text);
+        await speakOnDevice(text);
       }
     }
     function systemPrompt() {
@@ -564,18 +589,20 @@
       const question = prompt.trim();
       if (!question || state.status === "THINKING") return;
       if (!settings.geminiKey) {
-        showResponse("Add your Gemini API key in Settings to begin.");
+        const message = "Please add your Google Gemini API key in Settings before asking me a question.";
+        showResponse(message);
         $("settingsDialog").showModal();
+        await speak(message);
         return;
       }
-      stopPlayback();
+      await stopPlayback();
       setStatus("THINKING");
       showResponse("YOU · " + question);
       state.requestController = new AbortController();
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${encodeURIComponent(settings.geminiKey)}`, {
+        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", "x-goog-api-key": settings.geminiKey },
           signal: state.requestController.signal,
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt() }] },
@@ -596,24 +623,56 @@
           showResponse("Request stopped.");
           setStatus("IDLE");
         } else {
-          showResponse("JARVIS // " + (error.message || "The request could not be completed."));
+          const message = error.message || "The request could not be completed.";
+          showResponse("JARVIS // " + message);
           setStatus("IDLE", "REQUEST FAILED · TRY AGAIN");
+          await speak(message);
         }
       } finally {
         state.requestController = null;
       }
     }
-    function stopListening() {
+    async function stopListening() {
       if (state.recognition) {
         const recognition = state.recognition;
         state.recognition = null;
-        recognition.stop();
+        if (recognition.native) {
+          try {
+            await window.JarvisNativeVoice.stopListening();
+          } catch (error) {
+            console.error("Could not stop Android speech recognition.", error);
+          }
+        } else {
+          recognition.stop();
+        }
       }
       if (state.status === "LISTENING") setStatus("IDLE");
     }
-    function toggleListening() {
+    async function toggleListening() {
       if (state.status === "LISTENING") {
-        stopListening();
+        await stopListening();
+        return;
+      }
+      if (window.JarvisNativeVoice?.isNative) {
+        const session = { native: true };
+        state.recognition = session;
+        setStatus("LISTENING");
+        try {
+          const transcript = await window.JarvisNativeVoice.listen(settings.language);
+          if (state.recognition !== session) return;
+          state.recognition = null;
+          if (transcript) {
+            await askJarvis(transcript);
+          } else {
+            setStatus("IDLE", "I DIDN'T CATCH THAT · TAP TO TRY AGAIN");
+          }
+        } catch (error) {
+          if (state.recognition !== session) return;
+          state.recognition = null;
+          console.error("Android speech recognition failed.", error);
+          setStatus("IDLE", "VOICE INPUT FAILED · CHECK MICROPHONE PERMISSION");
+          showResponse(error.message || "Check microphone access and make sure a speech recognition service is available on this Android device.");
+        }
         return;
       }
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -693,10 +752,10 @@
       $("commandDialog").close();
       askJarvis(prompt);
     });
-    $("stopButton").addEventListener("click", () => {
+    $("stopButton").addEventListener("click", async () => {
       if (state.requestController) state.requestController.abort();
-      stopListening();
-      stopPlayback();
+      await stopListening();
+      await stopPlayback();
       setStatus("IDLE");
     });
     $("intro").addEventListener("click", event => event.currentTarget.remove());
