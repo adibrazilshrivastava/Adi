@@ -1,1 +1,56 @@
 
+name: Build JARVIS APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "jarvis-apk-bundle/www/**"
+      - "jarvis-apk-bundle/android/**"
+      - "jarvis-apk-bundle/package.json"
+      - "jarvis-apk-bundle/package-lock.json"
+      - "jarvis-apk-bundle/capacitor.config.json"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build debug APK
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: jarvis-apk-bundle
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: jarvis-apk-bundle/package-lock.json
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Sync Capacitor and build APK
+        run: |
+          npx cap sync android
+          cd android
+          ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: jarvis-aether-debug-apk
+          path: jarvis-apk-bundle/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
