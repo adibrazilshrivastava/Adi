@@ -1,0 +1,6 @@
+name = "jarvis-groq-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://localhost,capacitor://localhost,http://localhost,http://127.0.0.1"

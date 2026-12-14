@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/chat", "destination": "/api/jarvis?endpoint=chat" },
+    { "source": "/transcribe", "destination": "/api/jarvis?endpoint=transcribe" }
+  ]
+}

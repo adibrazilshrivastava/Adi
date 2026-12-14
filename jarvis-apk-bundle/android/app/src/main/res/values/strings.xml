@@ -1,7 +1,8 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">JARVIS AETHER</string>
-    <string name="title_activity_main">JARVIS AETHER</string>
+    <string name="app_name">JARVIS</string>
+    <string name="title_activity_main">JARVIS</string>
+    <string name="accessibility_service_description">Optional JARVIS service for explicit Home and Back voice commands. It does not read screen content or bypass the lock screen.</string>
     <string name="package_name">com.aether.jarvis</string>
     <string name="custom_url_scheme">com.aether.jarvis</string>
 </resources>
