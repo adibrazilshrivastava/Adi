@@ -673,9 +673,6 @@
     }
   });
 
-  // src/native-voice.js
-  init_dist();
-
   // node_modules/@capacitor-community/speech-recognition/dist/esm/index.js
   init_dist();
   var SpeechRecognition2 = registerPlugin("SpeechRecognition", {
@@ -701,24 +698,112 @@
   }
 
   // src/native-voice.js
-  window.JarvisNativeVoice = {
+  init_dist();
+  var proxyUrl = "";
+  var JarvisDevice = registerPlugin("JarvisDevice");
+  var MAX_AUDIO_BYTES = 20 * 1024 * 1024;
+  var activeRecorder;
+  var activeStream;
+  var recordedChunks;
+  async function proxyFetch(path, options) {
+    if (!proxyUrl) {
+      throw new Error("JARVIS AI is not connected yet. The app owner must deploy the Groq proxy and rebuild the APK.");
+    }
+    const response = await fetch(proxyUrl + path, {
+      ...options,
+      headers: {
+        "X-App-Client": "com.aether.jarvis",
+        ...options.headers
+      }
+    });
+    let result;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error("The AI proxy returned an invalid response.");
+    }
+    if (!response.ok) throw new Error(result.error || `The AI proxy returned HTTP ${response.status}.`);
+    return result;
+  }
+  var nativeVoice = {
     isNative: Capacitor.isNativePlatform(),
-    async listen(language) {
+    proxyUrlConfigured: Boolean(proxyUrl),
+    chat(messages, language, mode) {
+      return proxyFetch("/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages, language, mode })
+      });
+    },
+    async startRecording() {
+      if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+        throw new Error("Audio recording is unavailable on this device.");
+      }
+      if (this.isNative) {
+        const permission = await SpeechRecognition2.requestPermissions();
+        if (permission.speechRecognition !== "granted") {
+          throw new Error("Microphone permission was not granted.");
+        }
+      }
+      activeStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"].find((type) => MediaRecorder.isTypeSupported(type));
+      activeRecorder = mimeType ? new MediaRecorder(activeStream, { mimeType }) : new MediaRecorder(activeStream);
+      recordedChunks = [];
+      activeRecorder.addEventListener("dataavailable", (event) => {
+        if (event.data.size) recordedChunks.push(event.data);
+      });
+      activeRecorder.start(250);
+    },
+    async stopRecording(language) {
+      if (!activeRecorder || activeRecorder.state === "inactive") {
+        throw new Error("No voice recording is active.");
+      }
+      const recorder = activeRecorder;
+      const chunks = recordedChunks;
+      const stream = activeStream;
+      activeRecorder = void 0;
+      recordedChunks = void 0;
+      activeStream = void 0;
+      let audio;
+      try {
+        audio = await new Promise((resolve, reject) => {
+          recorder.addEventListener("stop", () => resolve(new Blob(chunks, { type: recorder.mimeType || "audio/webm" })), { once: true });
+          recorder.addEventListener("error", (event) => reject(event.error || new Error("Audio recording failed.")), { once: true });
+          recorder.stop();
+        });
+      } finally {
+        stream.getTracks().forEach((track) => track.stop());
+      }
+      if (!audio.size) throw new Error("No audio was captured. Please try again.");
+      if (audio.size > MAX_AUDIO_BYTES) throw new Error("That recording is larger than 20 MB. Please try a shorter voice message.");
+      const extension = audio.type.includes("mp4") ? "m4a" : "webm";
+      const form = new FormData();
+      form.set("file", audio, `jarvis-recording.${extension}`);
+      form.set("language", language || "auto");
+      const result = await proxyFetch("/transcribe", { method: "POST", body: form });
+      return result;
+    },
+    async cancelRecording() {
+      const recorder = activeRecorder;
+      const stream = activeStream;
+      activeRecorder = void 0;
+      activeStream = void 0;
+      recordedChunks = void 0;
+      if (recorder && recorder.state !== "inactive") recorder.stop();
+      stream?.getTracks().forEach((track) => track.stop());
+    },
+    async listenWithDevice(language) {
       const permission = await SpeechRecognition2.requestPermissions();
-      if (permission.speechRecognition !== "granted") {
-        throw new Error("Microphone permission was not granted.");
-      }
+      if (permission.speechRecognition !== "granted") throw new Error("Microphone permission was not granted.");
       const availability = await SpeechRecognition2.available();
-      if (!availability.available) {
-        throw new Error("No Android speech-recognition service is available on this device.");
-      }
+      if (!availability.available) throw new Error("No Android speech-recognition service is available.");
       const result = await SpeechRecognition2.start({
-        language,
+        language: language === "hi" ? "hi-IN" : "en-IN",
         maxResults: 1,
         partialResults: false,
         popup: false
       });
-      return result.matches?.[0]?.trim() || "";
+      return { text: result.matches?.[0]?.trim() || "", language: "" };
     },
     async stopListening() {
       const { listening } = await SpeechRecognition2.isListening();
@@ -727,17 +812,19 @@
     async speak({ text, language, rate, pitch }) {
       await TextToSpeech.speak({
         text,
-        lang: language,
+        lang: language || "en-IN",
         rate,
         pitch,
         volume: 1,
         queueStrategy: 0
       });
     },
-    async stopSpeaking() {
-      await TextToSpeech.stop();
+    stopSpeaking() {
+      return TextToSpeech.stop();
     }
   };
+  window.JarvisNativeVoice = nativeVoice;
+  window.JarvisDevice = JarvisDevice;
 })();
 /*! Bundled license information:
 

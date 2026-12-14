@@ -1,7 +1,7 @@
 {
   "name": "JARVIS",
   "short_name": "JARVIS",
-  "description": "JARVIS voice assistant powered by Gemini.",
+  "description": "Multilingual JARVIS voice assistant powered by Groq.",
   "start_url": "./",
   "display": "standalone",
   "orientation": "portrait",

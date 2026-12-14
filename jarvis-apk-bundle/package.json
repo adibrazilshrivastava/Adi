@@ -2,9 +2,11 @@
   "name": "jarvis-apk",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Capacitor Android wrapper for the JARVIS assistant",
   "scripts": {
-    "build": "esbuild src/native-voice.js --bundle --platform=browser --format=iife --target=es2020 --outfile=www/native-voice.js",
+    "build": "node build.mjs",
+    "test": "node --test proxy/*.test.js",
     "android:add": "cap add android",
     "android:sync": "npm run build && cap sync android"
   },

@@ -11,6 +11,10 @@ on:
       - "jarvis-apk-bundle/package-lock.json"
       - "jarvis-apk-bundle/capacitor.config.json"
       - "jarvis-apk-bundle/src/**"
+      - "jarvis-apk-bundle/build.mjs"
+      - "jarvis-apk-bundle/proxy/**"
+      - "jarvis-apk-bundle/api/**"
+      - "jarvis-apk-bundle/vercel.json"
       - ".github/workflows/build-apk.yml"
 
 permissions:
@@ -43,7 +47,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Test Groq proxy
+        run: npm test
+
       - name: Sync Capacitor and build APK
+        env:
+          VITE_JARVIS_PROXY_URL: ${{ secrets.JARVIS_PROXY_URL }}
         run: |
           npm run build
           npx cap sync android

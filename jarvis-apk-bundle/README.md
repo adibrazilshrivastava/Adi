@@ -2,7 +2,9 @@
 
 This folder contains the orb-first **JARVIS** app and its Capacitor Android wrapper. The intro reads “MADE IN INDIA / BY / ADITYA SHRIVASTAVA.” The app name shown on the phone is JARVIS.
 
-Settings include masked Google Gemini and optional ElevenLabs API keys, response style, speech language, device voice rate and pitch, auto-speech, reduced motion, and clearing chat memory. Each person must enter their own API keys on their device. API keys are not bundled in the shared APK. The app builds a **debug APK**; it is not a Play Store-signed release.
+The app uses Groq Llama chat and Whisper multilingual transcription through a serverless proxy. Users do not enter or ship any API key. The first-time owner must deploy the proxy, save its URL as GitHub Actions secret `JARVIS_PROXY_URL`, and set the Groq key as a hosting-provider secret; see [`proxy/README.md`](proxy/README.md). Until that setup is complete, the app cannot connect to AI. Proxy headers and CORS are not authentication; read the proxy security notes before sharing a public build.
+
+Voice input supports automatic language detection, English, and Hindi/Hinglish. Android uses native microphone capture and TTS. Device actions include opening supported apps, YouTube search, alarms, flashlight, Android settings, wake-screen/keyguard prompt, and optional explicitly enabled Accessibility-service Home/Back. JARVIS never bypasses device authentication. The app builds a **debug APK**; it is not a Play Store-signed release.
 
 ## Build on GitHub
 
@@ -24,6 +26,4 @@ The APK is written to `android/app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Configure the assistant
 
-Launch the app and enter your Google Gemini API key in **Settings**. Both API key fields are password-masked and saved in the app's local storage on that device. Gemini requests send the key in an HTTP header, not the URL. The app sends requests directly to Google and, when configured, ElevenLabs.
-
-On Android, the orb uses native speech recognition and native text-to-speech. The first voice interaction asks for microphone permission; an Android speech-recognition service and a device text-to-speech engine must be available. If no Gemini key is configured, answers cannot be generated; if voice input is unavailable, typed input remains available.
+On Android, the orb records audio and sends it to the private proxy for Whisper transcription. The first voice interaction asks for microphone permission; a device text-to-speech engine is used for replies. Type requests use the same Groq proxy. Device controls that need Accessibility require the user to enable the optional JARVIS service in Android settings; other controls use normal Android permission prompts and system confirmation.

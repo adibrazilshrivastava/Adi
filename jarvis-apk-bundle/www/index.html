@@ -65,6 +65,8 @@
     }
     .brand-name { font: 600 .75rem var(--mono); letter-spacing: .22em; }
     .brand-sub { margin-top: 4px; color: var(--muted); font: .56rem var(--mono); letter-spacing: .12em; }
+    .header-tools { display: flex; align-items: center; gap: 9px; }
+    .quick-language { width: auto; min-height: 38px; padding: 8px 10px; font: .62rem var(--mono); }
     .icon-button {
       display: grid;
       width: 42px;
@@ -301,9 +303,14 @@
         <span class="brand-dot" aria-hidden="true"></span>
         <div><div class="brand-name">JARVIS</div><div class="brand-sub">PERSONAL AI INTERFACE</div></div>
       </div>
+      <div class="header-tools">
+      <select class="quick-language" id="quickLanguage" aria-label="Voice language">
+        <option value="auto">AUTO</option><option value="en">ENGLISH</option><option value="hi">हिन्दी</option>
+      </select>
       <button class="icon-button" id="settingsButton" type="button" aria-label="Open JARVIS settings" title="Settings">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m19.4 15 .1.1a1.7 1.7 0 0 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 0 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 0 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 0 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 0 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V4a1.7 1.7 0 0 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 0 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 0 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"/></svg>
       </button>
+      </div>
     </header>
     <main>
       <div class="orb-zone">
@@ -328,18 +335,16 @@
   <dialog class="dialog" id="settingsDialog" aria-labelledby="settingsTitle">
     <form class="dialog-content" id="settingsForm">
       <div class="dialog-header"><h1 id="settingsTitle">JARVIS CONFIGURATION</h1><button class="icon-button close-button" id="closeSettings" type="button" aria-label="Close settings">×</button></div>
-      <p class="hint">API keys are masked and saved only on this device. Each person installs the app and enters their own Google Gemini and optional ElevenLabs API keys. Keys are not included in the shared APK.</p>
+      <p class="hint">JARVIS connects to its private server proxy. No AI key is stored in this app or requested from you.</p>
       <section class="settings-section">
-        <h2 class="section-title">AI CONNECTION</h2>
-        <label>GOOGLE GEMINI API KEY<input id="geminiKey" type="password" placeholder="Enter your own Gemini API key" autocomplete="new-password"></label>
-        <label>ELEVENLABS API KEY · OPTIONAL<input id="elevenKey" type="password" placeholder="Enter your own ElevenLabs API key" autocomplete="new-password"></label>
-        <label>ELEVENLABS VOICE ID<input id="voiceId" type="text" value="Re7dJzwIoAyhfj8OLrEz" autocomplete="off"></label>
+        <h2 class="section-title">AI ENGINE</h2>
+        <p class="hint" id="connectionStatus">Groq · Llama 3.3 · Whisper multilingual</p>
       </section>
       <section class="settings-section">
         <h2 class="section-title">VOICE &amp; PERSONALITY</h2>
         <div class="field-row">
           <label>RESPONSE STYLE<select id="responseMode"><option value="AMBIENT">Ambient</option><option value="FOCUS">Focus</option><option value="DEEP">Deep</option></select></label>
-          <label>SPEECH LANGUAGE<select id="speechLanguage"><option value="en-US">English (US)</option><option value="en-GB">English (UK)</option><option value="en-IN">English (India)</option><option value="hi-IN">Hindi</option><option value="es-ES">Spanish</option><option value="fr-FR">French</option><option value="de-DE">German</option><option value="ja-JP">Japanese</option></select></label>
+          <label>SPEECH LANGUAGE<select id="speechLanguage"><option value="auto">Auto detect</option><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
         </div>
         <label>DEVICE VOICE SPEED <span class="range-row"><input id="speechRate" type="range" min="0.7" max="1.3" step="0.05"><output class="range-value" id="speechRateValue">1.0×</output></span></label>
         <label>DEVICE VOICE PITCH <span class="range-row"><input id="speechPitch" type="range" min="0.7" max="1.3" step="0.05"><output class="range-value" id="speechPitchValue">1.0×</output></span></label>
@@ -361,34 +366,25 @@
   <script>
     "use strict";
     const DEFAULTS = {
-      geminiKey: "",
-      elevenKey: "",
-      voiceId: "Re7dJzwIoAyhfj8OLrEz",
       mode: "AMBIENT",
-      language: "en-US",
+      language: "auto",
       rate: 1,
       pitch: 1,
       autoSpeak: true,
       reduceMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches
     };
-    const STORAGE_KEY = "jarvis_settings_v2";
+    const STORAGE_KEY = "jarvis_settings_v3";
     let savedSettings = {};
     try {
-      const storedSettings = localStorage.getItem(STORAGE_KEY);
-      savedSettings = storedSettings
-        ? JSON.parse(storedSettings)
-        : {
-            geminiKey: localStorage.getItem("jarvis_gemini_key") || "",
-            elevenKey: localStorage.getItem("jarvis_eleven_key") || "",
-            voiceId: localStorage.getItem("jarvis_voice_id") || DEFAULTS.voiceId
-          };
+      savedSettings = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     }
     catch (error) { console.warn("Could not read saved JARVIS settings.", error); }
     const settings = { ...DEFAULTS, ...savedSettings };
-    const supportedLanguages = ["en-US", "en-GB", "en-IN", "hi-IN", "es-ES", "fr-FR", "de-DE", "ja-JP"];
-    if (!supportedLanguages.includes(settings.language)) settings.language = DEFAULTS.language;
-    const state = { status: "IDLE", history: [], recognition: null, audio: null, requestController: null };
-    const MODEL = "gemini-2.5-flash";
+    if (!["auto", "en", "hi"].includes(settings.language)) settings.language = DEFAULTS.language;
+    localStorage.removeItem("jarvis_gemini_key");
+    localStorage.removeItem("jarvis_eleven_key");
+    localStorage.removeItem("jarvis_settings_v2");
+    const state = { status: "IDLE", history: [], recognition: null, recording: false, audio: null, requestController: null };
     const $ = id => document.getElementById(id);
     const canvas = $("visualizer");
     const ctx = canvas.getContext("2d");
@@ -421,11 +417,9 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
     }
     function applySettingsToForm() {
-      $("geminiKey").value = settings.geminiKey;
-      $("elevenKey").value = settings.elevenKey;
-      $("voiceId").value = settings.voiceId;
       $("responseMode").value = settings.mode;
       $("speechLanguage").value = settings.language;
+      $("quickLanguage").value = settings.language;
       $("speechRate").value = settings.rate;
       $("speechPitch").value = settings.pitch;
       $("speechRateValue").value = Number(settings.rate).toFixed(2).replace(/0$/, "") + "×";
@@ -507,13 +501,21 @@
       }
       if (state.status === "SPEAKING" || state.status === "SYNTHESIZING") setStatus("IDLE");
     }
-    async function speakOnDevice(text) {
+    function speechLocale(language) {
+      if (!language || language === "auto") return "en-IN";
+      const normalized = language.toLowerCase();
+      if (normalized === "hi" || normalized.startsWith("hi-") || normalized.includes("hindi")) return "hi-IN";
+      if (normalized === "en" || normalized.startsWith("en-") || normalized.includes("english")) return "en-IN";
+      return /^[a-z]{2,3}(-[a-z]{2})?$/i.test(language) ? language : "en-IN";
+    }
+    async function speakOnDevice(text, language) {
+      const locale = speechLocale(language || settings.language);
       if (window.JarvisNativeVoice?.isNative) {
         setStatus("SPEAKING");
         try {
           await window.JarvisNativeVoice.speak({
             text,
-            language: settings.language,
+            language: locale,
             rate: Number(settings.rate),
             pitch: Number(settings.pitch)
           });
@@ -531,7 +533,11 @@
         return;
       }
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = settings.language;
+      utterance.lang = locale;
+      const voices = window.speechSynthesis.getVoices();
+      const matchingVoice = voices.find(voice => voice.lang.toLowerCase() === locale.toLowerCase()) ||
+        voices.find(voice => voice.lang.toLowerCase().startsWith(locale.split("-")[0].toLowerCase()));
+      if (matchingVoice) utterance.voice = matchingVoice;
       utterance.rate = Number(settings.rate);
       utterance.pitch = Number(settings.pitch);
       utterance.onstart = () => setStatus("SPEAKING");
@@ -539,85 +545,71 @@
       utterance.onerror = () => setStatus("IDLE", "DEVICE VOICE COULD NOT PLAY");
       window.speechSynthesis.speak(utterance);
     }
-    async function speak(text) {
+    async function speak(text, language) {
       if (!settings.autoSpeak) {
         setStatus("IDLE");
         return;
       }
       await stopPlayback();
-      if (!settings.elevenKey || !settings.voiceId) {
-        await speakOnDevice(text);
-        return;
+      await speakOnDevice(text, language);
+    }
+    async function executeDeviceAction(action) {
+      if (!action || action.type === "none") return;
+      const device = window.JarvisDevice;
+      if (!device || !window.JarvisNativeVoice?.isNative) {
+        throw new Error("Device actions are available in the installed Android app.");
       }
-      setStatus("SYNTHESIZING");
-      try {
-        const response = await fetch("https://api.elevenlabs.io/v1/text-to-speech/" + encodeURIComponent(settings.voiceId), {
-          method: "POST",
-          headers: { "xi-api-key": settings.elevenKey, "Content-Type": "application/json", "Accept": "audio/mpeg" },
-          body: JSON.stringify({ text, model_id: "eleven_multilingual_v2", voice_settings: { stability: .5, similarity_boost: .75 } })
-        });
-        if (!response.ok) throw new Error("ElevenLabs returned HTTP " + response.status);
-        const objectUrl = URL.createObjectURL(await response.blob());
-        const audio = new Audio(objectUrl);
-        state.audio = audio;
-        audio.onended = () => {
-          URL.revokeObjectURL(objectUrl);
-          state.audio = null;
-          setStatus("IDLE");
-        };
-        audio.onerror = async () => {
-          URL.revokeObjectURL(objectUrl);
-          state.audio = null;
-          await speakOnDevice(text);
-        };
-        await audio.play();
-        setStatus("SPEAKING");
-      } catch (error) {
-        console.warn("ElevenLabs playback failed; using device speech.", error);
-        await speakOnDevice(text);
+      switch (action.type) {
+        case "open_app":
+          return device.openApp({ appName: action.app, query: action.query || "" });
+        case "wake_screen":
+          {
+            const result = await device.wakeAndUnlockScreen();
+            if (result?.authenticated === false) {
+              throw new Error("Your Android screen lock is still active. Unlock the device using its normal PIN, password, or biometric.");
+            }
+            return result;
+          }
+        case "toggle_flashlight":
+          return device.toggleFlashlight({ state: action.enabled });
+        case "set_alarm":
+          return device.setAlarm({ hour: action.hour, minute: action.minute, label: action.label || "JARVIS alarm" });
+        case "open_system_setting":
+          return action.setting === "accessibility"
+            ? device.openAccessibilitySettings()
+            : device.openSystemSetting({ setting: action.setting });
+        case "navigation":
+          return device.performNavigation({ action: action.action });
+        default:
+          throw new Error("That device action is not supported.");
       }
     }
-    function systemPrompt() {
-      const style = {
-        AMBIENT: "Be warm, natural, and concise.",
-        FOCUS: "Be direct and concise. Prioritize actionable answers.",
-        DEEP: "Give thorough, structured explanations when useful."
-      };
-      return "You are JARVIS, a helpful personal AI assistant. " + style[settings.mode] + " Keep spoken responses easy to understand.";
-    }
-    async function askJarvis(prompt) {
+    async function askJarvis(prompt, detectedLanguage) {
       const question = prompt.trim();
       if (!question || state.status === "THINKING") return;
-      if (!settings.geminiKey) {
-        const message = "Please add your Google Gemini API key in Settings before asking me a question.";
-        showResponse(message);
-        $("settingsDialog").showModal();
-        await speak(message);
-        return;
-      }
       await stopPlayback();
       setStatus("THINKING");
       showResponse("YOU · " + question);
       state.requestController = new AbortController();
       try {
-        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "x-goog-api-key": settings.geminiKey },
-          signal: state.requestController.signal,
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: systemPrompt() }] },
-            contents: [...state.history, { role: "user", parts: [{ text: question }] }],
-            generationConfig: { temperature: settings.mode === "DEEP" ? .8 : .6, maxOutputTokens: 1024 }
-          })
-        });
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error?.message || "Gemini returned HTTP " + response.status);
-        const answer = data.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+        const messages = [...state.history, { role: "user", content: question }];
+        const data = await window.JarvisNativeVoice.chat(messages, settings.language, settings.mode);
+        const answer = data.reply?.trim();
         if (!answer) throw new Error("JARVIS received no response. Try asking another way.");
-        state.history.push({ role: "user", parts: [{ text: question }] }, { role: "model", parts: [{ text: answer }] });
+        state.history.push({ role: "user", content: question }, { role: "assistant", content: answer });
         if (state.history.length > 20) state.history.splice(0, state.history.length - 20);
+        if (settings.mode === "FOCUS") state.history = state.history.slice(-12);
+        try {
+          await executeDeviceAction(data.action);
+        } catch (actionError) {
+          const failure = actionError.message || "The device action could not be completed.";
+          showResponse(failure);
+          setStatus("IDLE", "DEVICE ACTION FAILED");
+          await speak(failure, data.language || detectedLanguage || settings.language);
+          return;
+        }
         showResponse(answer);
-        await speak(answer);
+        await speak(answer, data.language || detectedLanguage || settings.language);
       } catch (error) {
         if (error.name === "AbortError") {
           showResponse("Request stopped.");
@@ -626,13 +618,32 @@
           const message = error.message || "The request could not be completed.";
           showResponse("JARVIS // " + message);
           setStatus("IDLE", "REQUEST FAILED · TRY AGAIN");
-          await speak(message);
+          await speak(message, detectedLanguage || settings.language);
         }
       } finally {
         state.requestController = null;
       }
     }
-    async function stopListening() {
+    async function stopListening(cancel = false) {
+      if (state.recording) {
+        state.recording = false;
+        try {
+          if (cancel) {
+            await window.JarvisNativeVoice.cancelRecording();
+            setStatus("IDLE");
+            return;
+          }
+          setStatus("THINKING", "TRANSCRIBING YOUR VOICE");
+          const result = await window.JarvisNativeVoice.stopRecording(settings.language);
+          if (result.text?.trim()) await askJarvis(result.text, result.language);
+          else setStatus("IDLE", "I DIDN'T CATCH THAT · TAP TO TRY AGAIN");
+        } catch (error) {
+          console.error("Voice recording or transcription failed.", error);
+          showResponse(error.message || "Voice input failed. Check microphone permission and try again.");
+          setStatus("IDLE", "VOICE INPUT FAILED · TRY AGAIN");
+        }
+        return;
+      }
       if (state.recognition) {
         const recognition = state.recognition;
         state.recognition = null;
@@ -653,16 +664,28 @@
         await stopListening();
         return;
       }
+      if (window.JarvisNativeVoice?.proxyUrlConfigured) {
+        try {
+          await window.JarvisNativeVoice.startRecording();
+          state.recording = true;
+          setStatus("LISTENING", "LISTENING · TAP ORB WHEN FINISHED");
+        } catch (error) {
+          console.error("Could not start voice recording.", error);
+          setStatus("IDLE", "MICROPHONE UNAVAILABLE");
+          showResponse(error.message || "Allow microphone access and try again.");
+        }
+        return;
+      }
       if (window.JarvisNativeVoice?.isNative) {
         const session = { native: true };
         state.recognition = session;
         setStatus("LISTENING");
         try {
-          const transcript = await window.JarvisNativeVoice.listen(settings.language);
+          const result = await window.JarvisNativeVoice.listenWithDevice(settings.language);
           if (state.recognition !== session) return;
           state.recognition = null;
-          if (transcript) {
-            await askJarvis(transcript);
+          if (result.text) {
+            await askJarvis(result.text, result.language);
           } else {
             setStatus("IDLE", "I DIDN'T CATCH THAT · TAP TO TRY AGAIN");
           }
@@ -683,7 +706,7 @@
       }
       const recognition = new SpeechRecognition();
       state.recognition = recognition;
-      recognition.lang = settings.language;
+      recognition.lang = speechLocale(settings.language);
       recognition.interimResults = false;
       recognition.maxAlternatives = 1;
       recognition.onstart = () => setStatus("LISTENING");
@@ -713,9 +736,6 @@
     $("closeSettings").addEventListener("click", () => $("settingsDialog").close());
     $("settingsForm").addEventListener("submit", event => {
       event.preventDefault();
-      settings.geminiKey = $("geminiKey").value.trim();
-      settings.elevenKey = $("elevenKey").value.trim();
-      settings.voiceId = $("voiceId").value.trim() || DEFAULTS.voiceId;
       settings.mode = $("responseMode").value;
       settings.language = $("speechLanguage").value;
       settings.rate = Number($("speechRate").value);
@@ -726,7 +746,12 @@
       applySettingsToForm();
       refreshOrb();
       $("settingsDialog").close();
-      showResponse(settings.geminiKey ? "Settings saved on this device." : "Gemini API key removed. Add one in Settings to connect.");
+      showResponse("JARVIS preferences saved on this device.");
+    });
+    $("quickLanguage").addEventListener("change", event => {
+      settings.language = event.target.value;
+      $("speechLanguage").value = settings.language;
+      storeSettings();
     });
     $("speechRate").addEventListener("input", event => {
       $("speechRateValue").value = Number(event.target.value).toFixed(2).replace(/0$/, "") + "×";
@@ -754,7 +779,7 @@
     });
     $("stopButton").addEventListener("click", async () => {
       if (state.requestController) state.requestController.abort();
-      await stopListening();
+      await stopListening(true);
       await stopPlayback();
       setStatus("IDLE");
     });
@@ -762,6 +787,12 @@
     window.addEventListener("resize", refreshOrb);
     applySettingsToForm();
     refreshOrb();
+    $("connectionStatus").textContent = window.JarvisNativeVoice?.proxyUrlConfigured
+      ? "Connected · Groq Llama 3.3 · Whisper multilingual"
+      : "Proxy not configured · app owner must deploy it before AI chat works";
+    if (!window.JarvisNativeVoice?.proxyUrlConfigured) {
+      setStatus("IDLE", "AI PROXY SETUP REQUIRED");
+    }
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("./sw.js").catch(error => console.warn("Offline cache setup failed.", error));
     }
