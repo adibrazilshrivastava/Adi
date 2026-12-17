@@ -54,8 +54,7 @@ jobs:
       - name: Sync Capacitor and build APK
         env:
           VITE_JARVIS_PROXY_URL: ${{ secrets.JARVIS_PROXY_URL }}
-        run: https://workers.dev
-        
+        run:     
           npm run build
           npx cap sync android
           cd android
