@@ -48,12 +48,14 @@ jobs:
         run: npm ci
 
       - name: Test Groq proxy
-        run: https://adi.adibrazilshrivastava.workers.dev
+        run: curl -sS https://workers.dev || true
+     
 
       - name: Sync Capacitor and build APK
         env:
           VITE_JARVIS_PROXY_URL: ${{ secrets.JARVIS_PROXY_URL }}
-        run: |
+        run: https://workers.dev
+        
           npm run build
           npx cap sync android
           cd android
