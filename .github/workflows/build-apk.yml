@@ -48,7 +48,7 @@ jobs:
         run: npm ci
 
       - name: Test Groq proxy
-        run: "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"
+        run: https://adi.adibrazilshrivastava.workers.dev
 
       - name: Sync Capacitor and build APK
         env:
